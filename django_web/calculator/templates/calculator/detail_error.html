@@ -1,0 +1,59 @@
+{% extends "calculator/base.html" %}
+
+{% block title %}Погрешность установки · {{ setup.name }}{% endblock %}
+
+{% block content %}
+<nav class="crumb">
+  <a href="{% url 'setup_variant' setup.position variant.slug %}">← Расчёт схемы</a>
+</nav>
+
+<h1>Погрешность установки</h1>
+<p class="muted">{{ setup.name }} — {{ variant.label }}</p>
+
+<form method="post" class="calc-form">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="calc">
+
+  <label>Погрешность базирования ε<sub>б</sub></label>
+  <input type="text" name="basing_error" value="{{ basing_err|default:'' }}" inputmode="decimal">
+
+  <label>Сила зажима F</label>
+  <input type="text" name="fix_power" value="{{ fix_power|default:'' }}" inputmode="decimal">
+
+  <button type="submit" class="btn primary">Рассчитать погрешности</button>
+</form>
+
+{% if error_msg %}
+<p class="alert error">{{ error_msg }}</p>
+{% endif %}
+
+{% if prec %}
+<section class="panel">
+  <h2>Результаты</h2>
+  <ul class="kv">
+    <li><span>Погрешность закрепления</span><strong>{{ prec.fixing_error }}</strong></li>
+    <li><span>Погрешность приспособления</span><strong>{{ prec.device_error }}</strong></li>
+    <li><span>Погрешность установки</span><strong>{{ prec.setup_error }}</strong></li>
+  </ul>
+
+  <form method="post" class="calc-form block">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="check">
+    <input type="hidden" name="basing_error" value="{{ basing_err }}">
+    <input type="hidden" name="fix_power" value="{{ fix_power }}">
+
+    <label>Допуск на выполняемый размер</label>
+    <input type="text" name="size_limit" value="{{ size_limit|default:'' }}" inputmode="decimal">
+
+    <button type="submit" class="btn secondary">Проверить пригодность</button>
+  </form>
+</section>
+{% endif %}
+
+{% if check %}
+<section class="panel {% if check.is_ok %}ok{% else %}bad{% endif %}">
+  <p class="check-threshold">Условие: погрешность установки ≤ {{ check.threshold }} (допуск / 3)</p>
+  <p class="check-result">{{ check.conclusion }}</p>
+</section>
+{% endif %}
+{% endblock %}

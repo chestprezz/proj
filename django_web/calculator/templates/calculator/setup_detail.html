@@ -1,0 +1,68 @@
+{% extends "calculator/base.html" %}
+{% load static dict_extras %}
+
+{% block title %}{{ setup.position }}. {{ setup.name }}{% endblock %}
+
+{% block content %}
+<nav class="crumb"><a href="{% url 'index' %}">← Все схемы</a></nav>
+
+<h1><span class="muted">{{ setup.position }}.</span> {{ setup.name }}</h1>
+<p class="description">{{ setup.description }}</p>
+
+{% with 'calculator/images/'|add:setup.schema_image as schema_path %}
+<figure class="schema-fig">
+  <img class="schema-img" src="{% static schema_path %}" alt="Схема" onerror="this.parentElement.style.display='none'">
+</figure>
+{% endwith %}
+
+{% if all_variants|length > 1 %}
+<nav class="variants" aria-label="Варианты параметра">
+  {% for v in all_variants %}
+  <a class="variant-tab{% if variant.slug == v.slug %} is-active{% endif %}"
+     href="{% url 'setup_variant' setup.position v.slug %}">{{ v.label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% if variant %}
+  {% with 'calculator/images/'|add:variant.formula_image as fpath %}
+  <figure class="schema-fig formula-fig">
+    <img class="schema-img" src="{% static fpath %}" alt="Формула" onerror="this.parentElement.style.display='none'">
+  </figure>
+  {% endwith %}
+
+  <form method="post" class="calc-form">
+    {% csrf_token %}
+    <table class="param-table">
+      <thead>
+        <tr><th>Параметр</th><th>Значение</th></tr>
+      </thead>
+      <tbody>
+        {% for f in fields %}
+        <tr>
+          <td>
+            <span class="param-name">{{ f.display_name }}</span>
+            {% if f.description %}<span class="param-desc">{{ f.description }}</span>{% endif %}
+          </td>
+          <td>
+            <input type="text" name="param_{{ f.key }}" value="{{ raw_values|get_item:f.key }}"
+                   inputmode="decimal" autocomplete="off">
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2">Параметры не требуются — результат 0.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <button type="submit" class="btn primary">Рассчитать</button>
+  </form>
+
+  {% if error_msg %}
+  <p class="alert error">{{ error_msg }}</p>
+  {% endif %}
+  {% if result %}
+  <p class="result-box">{{ result }}</p>
+  <p><a class="btn secondary" href="{% url 'detail_error' setup.position variant.slug %}">Погрешность установки…</a></p>
+  {% endif %}
+{% endif %}
+{% endblock %}

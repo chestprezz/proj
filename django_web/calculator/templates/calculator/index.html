@@ -1,0 +1,22 @@
+{% extends "calculator/base.html" %}
+{% load static %}
+
+{% block title %}Схемы базирования{% endblock %}
+
+{% block content %}
+<h1>Схемы базирования</h1>
+<p class="lead">Выберите схему для расчёта погрешности базирования.</p>
+<ul class="setup-grid">
+  {% for s in setups %}
+  <li>
+    <a class="setup-card" href="{% url 'setup_detail' s.position %}">
+      <span class="setup-card__num">{{ s.position }}.</span>
+      {% with 'calculator/images/'|add:s.schema_image as schema_path %}
+      <img class="setup-card__img" src="{% static schema_path %}" alt="" loading="lazy" onerror="this.style.display='none'">
+      {% endwith %}
+      <span class="setup-card__title">{{ s.name }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
